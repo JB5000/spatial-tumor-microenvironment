@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+title: "Spatial Tumor Microenvironment"
+message: "Please cite this repository as:"
+authors:
+  - family-names: "Bentes"
+    given-names: "João"
+abstract: "Spatial transcriptomics of a public Visium breast cancer dataset: spot QC, single-cell-referenced deconvolution and spatial domains. Design stage."
+repository-code: "https://github.com/JB5000/spatial-tumor-microenvironment"
+license: "MIT"
+url: "https://github.com/JB5000/spatial-tumor-microenvironment"
