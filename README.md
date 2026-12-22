@@ -7,6 +7,14 @@ and it will be replaced by the full plain-language README (question,
 data, command, results, limitations) once the first analysis runs end
 to end.
 
+Design documents prepared so far: `docs/DATASET_CANDIDATES.md`,
+`docs/DATASET_SELECTION.md`, `docs/DESIGN_NOTE.md`, `docs/DECISION.md`,
+`docs/REFERENCE_CANDIDATES.md`, `docs/FIRST_RUN.md`,
+`docs/FIGURES_PLAN.md`, `docs/QC_RULES.md` and `docs/DECONVOLUTION.md`,
+plus the tested input checkers in `scripts/`
+(`check_spatial_inputs.py`, `qc_summary.py`). No data has been
+downloaded and no analysis has run yet.
+
 ## Question
 
 On a public Visium breast-cancer dataset, can spot quality control,
