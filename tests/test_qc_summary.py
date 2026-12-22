@@ -26,13 +26,12 @@ class QcSummaryTests(unittest.TestCase):
             self.assertEqual(summary["total_counts"], {"n": 3, "min": 100, "median": 200, "max": 300})
             self.assertEqual(summary["n_genes"], {"n": 3, "min": 10, "median": 20, "max": 30})
 
-    def test_empty_table_gives_zeroes(self) -> None:
+    def test_empty_table_is_refused_by_the_guard(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "spots.tsv"
             path.write_text(HEADER, encoding="utf-8")
-            summary = summarize(path)
-            self.assertEqual(summary["total_counts"]["n"], 0)
-            self.assertEqual(summary["n_genes"]["max"], 0)
+            with self.assertRaises(ValueError):
+                summarize(path)
 
 
 if __name__ == "__main__":
