@@ -22,6 +22,10 @@ def _barcodes(path: Path) -> set[str]:
 
 
 def check(path: Path, composition_path: Path | None = None) -> list[str]:
+    if not path.is_file():
+        return [f"input file not found: {path}"]
+    if composition_path is not None and not composition_path.is_file():
+        return [f"input file not found: {composition_path}"]
     problems: list[str] = []
     with path.open(newline="", encoding="utf-8") as handle:
         reader = csv.DictReader(handle, delimiter="\t")
