@@ -1,3 +1,4 @@
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -32,6 +33,67 @@ class QcSummaryTests(unittest.TestCase):
             path.write_text(HEADER, encoding="utf-8")
             with self.assertRaises(ValueError):
                 summarize(path)
+
+
+class QcSummaryEdgeTests(unittest.TestCase):
+    def test_even_count_median_averages_middle_pair(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "spots.tsv"
+            path.write_text(
+                HEADER
+                + "AA1\t0\t0\t100\t10\n"
+                + "AA2\t0\t1\t200\t20\n"
+                + "AA3\t1\t0\t300\t30\n"
+                + "AA4\t1\t1\t400\t40\n",
+                encoding="utf-8",
+            )
+            summary = summarize(path)
+            self.assertEqual(summary["total_counts"]["median"], 250.0)
+            self.assertEqual(summary["n_genes"]["median"], 25.0)
+
+    def test_single_row_median_is_the_value(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "spots.tsv"
+            path.write_text(HEADER + "AA1\t5\t7\t42\t9\n", encoding="utf-8")
+            summary = summarize(path)
+            self.assertEqual(
+                summary["total_counts"], {"n": 1, "min": 42, "median": 42, "max": 42}
+            )
+
+    def test_duplicate_barcode_refused_with_message(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "spots.tsv"
+            path.write_text(
+                HEADER + "AA1\t0\t0\t100\t10\n" + "AA1\t1\t1\t100\t10\n",
+                encoding="utf-8",
+            )
+            with self.assertRaises(ValueError) as ctx:
+                summarize(path)
+            self.assertIn("AA1", str(ctx.exception))
+
+
+class QcSummaryCliTests(unittest.TestCase):
+    def _run_cli(self, body: str) -> subprocess.CompletedProcess:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "spots.tsv"
+            path.write_text(HEADER + body, encoding="utf-8")
+            return subprocess.run(
+                [sys.executable, str(ROOT / "scripts" / "qc_summary.py"), str(path)],
+                capture_output=True,
+                text=True,
+            )
+
+    def test_cli_success_prints_distributions(self) -> None:
+        result = self._run_cli("AA1\t0\t0\t100\t10\nAA2\t0\t1\t300\t30\n")
+        self.assertEqual(result.returncode, 0, msg=result.stderr)
+        self.assertIn("total_counts: n=2 min=100 median=200.0 max=300", result.stdout)
+        self.assertIn("n_genes: n=2", result.stdout)
+
+    def test_cli_invalid_table_fails(self) -> None:
+        result = self._run_cli("")
+        self.assertEqual(result.returncode, 1)
+        self.assertTrue(result.stdout.startswith("FAIL:"))
+
 
 
 if __name__ == "__main__":
