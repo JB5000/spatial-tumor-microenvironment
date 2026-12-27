@@ -15,6 +15,12 @@ plus the tested input checkers in `scripts/`
 (`check_spatial_inputs.py`, `qc_summary.py`). No data has been
 downloaded and no analysis has run yet.
 
+Scripts prepared so far (all tested, none run on real data yet):
+`scripts/check_spatial_inputs.py`, `scripts/qc_summary.py`,
+`scripts/check_composition.py`, `scripts/summarize_composition.py`,
+`scripts/check_domains.py`, `scripts/summarize_domains.py` and
+`scripts/freeze_block.py`.
+
 ## Question
 
 On a public Visium breast-cancer dataset, can spot quality control,
