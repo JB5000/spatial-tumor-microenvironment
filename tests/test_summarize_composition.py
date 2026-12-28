@@ -1,3 +1,4 @@
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -38,6 +39,40 @@ class SummarizeCompositionTests(unittest.TestCase):
             path = write(tmp, "AA1\tT cells\t0.5\t0.1\tfalse\n")
             with self.assertRaises(ValueError):
                 summarize(path)
+
+
+class SummarizeCompositionCliTests(unittest.TestCase):
+    def _run_cli(self, body: str) -> subprocess.CompletedProcess:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = write(tmp, body)
+            return subprocess.run(
+                [sys.executable, str(ROOT / "scripts" / "summarize_composition.py"), str(path)],
+                capture_output=True,
+                text=True,
+            )
+
+    def test_cli_prints_sorted_means(self) -> None:
+        result = self._run_cli(
+            "AA1\tT cells\t0.6\t0.1\tfalse\n"
+            "AA1\ttumor\t0.3\t0.1\tfalse\n"
+            "AA2\tT cells\t0.2\t0.1\tfalse\n"
+            "AA2\ttumor\t0.7\t0.1\tfalse\n"
+        )
+        self.assertEqual(result.returncode, 0, msg=result.stderr)
+        self.assertEqual(
+            result.stdout.splitlines(),
+            [
+                "spots: 2",
+                "T cells: barcodes=2 mean_proportion=0.4000",
+                "tumor: barcodes=2 mean_proportion=0.5000",
+            ],
+        )
+
+    def test_cli_bad_sum_fails(self) -> None:
+        result = self._run_cli("AA1\tT cells\t0.5\t0.1\tfalse\n")
+        self.assertEqual(result.returncode, 1)
+        self.assertTrue(result.stdout.startswith("FAIL:"))
+
 
 
 if __name__ == "__main__":
