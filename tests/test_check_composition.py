@@ -1,3 +1,4 @@
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -44,6 +45,28 @@ class CheckCompositionTests(unittest.TestCase):
             problems = check(path)
             self.assertTrue(any("duplicate cell_type" in p for p in problems))
             self.assertTrue(any("inconsistent unassigned" in p for p in problems))
+
+
+class CheckCompositionCliTests(unittest.TestCase):
+    def _run_cli(self, body: str) -> subprocess.CompletedProcess:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = write(tmp, body)
+            return subprocess.run(
+                [sys.executable, str(ROOT / "scripts" / "check_composition.py"), str(path)],
+                capture_output=True,
+                text=True,
+            )
+
+    def test_cli_success_exact_message(self) -> None:
+        result = self._run_cli("AA1\tT cells\t0.9\t0.1\tfalse\n")
+        self.assertEqual(result.returncode, 0, msg=result.stderr)
+        self.assertEqual(result.stdout.strip(), "OK: composition sums to 1 per barcode, unassigned shown.")
+
+    def test_cli_bad_sum_fails(self) -> None:
+        result = self._run_cli("AA1\tT cells\t0.5\t0.1\tfalse\n")
+        self.assertEqual(result.returncode, 1)
+        self.assertTrue(result.stdout.startswith("FAIL:"))
+
 
 
 if __name__ == "__main__":
