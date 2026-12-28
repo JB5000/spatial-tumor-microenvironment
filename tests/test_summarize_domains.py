@@ -1,3 +1,4 @@
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -26,6 +27,28 @@ class SummarizeDomainsTests(unittest.TestCase):
             path = write(tmp, "AA1\tD1\nAA1\tD2\n")
             with self.assertRaises(ValueError):
                 summarize(path)
+
+
+class SummarizeDomainsCliTests(unittest.TestCase):
+    def _run_cli(self, body: str) -> subprocess.CompletedProcess:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = write(tmp, body)
+            return subprocess.run(
+                [sys.executable, str(ROOT / "scripts" / "summarize_domains.py"), str(path)],
+                capture_output=True,
+                text=True,
+            )
+
+    def test_cli_prints_sorted_counts_and_total(self) -> None:
+        result = self._run_cli("AA1\tD2\nAA2\tD1\nAA3\tD2\n")
+        self.assertEqual(result.returncode, 0, msg=result.stderr)
+        self.assertEqual(result.stdout.splitlines(), ["D1: 1", "D2: 2", "total: 3"])
+
+    def test_cli_duplicate_barcode_fails(self) -> None:
+        result = self._run_cli("AA1\tD1\nAA1\tD2\n")
+        self.assertEqual(result.returncode, 1)
+        self.assertTrue(result.stdout.startswith("FAIL:"))
+
 
 
 if __name__ == "__main__":
