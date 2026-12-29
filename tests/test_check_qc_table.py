@@ -1,3 +1,4 @@
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -34,6 +35,36 @@ class CheckQcTableTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = write(tmp, "AA1\t120\t40\ttrue\t\nAA1\t120\t40\ttrue\t\n")
             self.assertTrue(any("duplicate barcode" in p for p in check(path)))
+
+
+class CheckQcTableCliTests(unittest.TestCase):
+    def _run_cli(self, body: str) -> subprocess.CompletedProcess:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = write(tmp, body)
+            return subprocess.run(
+                [sys.executable, str(ROOT / "scripts" / "check_qc_table.py"), str(path)],
+                capture_output=True, text=True,
+            )
+
+    def test_cli_success_exact_message(self) -> None:
+        result = self._run_cli("AA1\t120\t40\ttrue\t\n")
+        self.assertEqual(result.returncode, 0, msg=result.stderr)
+        self.assertEqual(result.stdout.strip(), "OK: QC table satisfies the QC_TABLE.md format.")
+
+    def test_cli_failed_without_rule_fails(self) -> None:
+        result = self._run_cli("AA1\t0\t0\tfalse\t\n")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("does not name its rule", result.stdout)
+
+    def test_cli_missing_file_fails(self) -> None:
+        missing = ROOT / "scripts" / "does_not_exist_qc.tsv"
+        result = subprocess.run(
+            [sys.executable, str(ROOT / "scripts" / "check_qc_table.py"), str(missing)],
+            capture_output=True, text=True,
+        )
+        self.assertEqual(result.returncode, 1)
+        self.assertTrue(result.stdout.startswith("FAIL: input file not found:"))
+
 
 
 if __name__ == "__main__":
