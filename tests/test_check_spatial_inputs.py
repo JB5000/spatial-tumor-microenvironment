@@ -1,3 +1,4 @@
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -37,6 +38,27 @@ class CheckSpatialInputsTests(unittest.TestCase):
             self.assertTrue(any("x is not numeric" in p for p in problems))
             self.assertTrue(any("total_counts is negative" in p for p in problems))
             self.assertTrue(any("n_genes is not an integer" in p for p in problems))
+
+
+class CheckSpatialInputsCliTests(unittest.TestCase):
+    def _run_cli(self, body: str) -> subprocess.CompletedProcess:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = write(tmp, body)
+            return subprocess.run(
+                [sys.executable, str(ROOT / "scripts" / "check_spatial_inputs.py"), str(path)],
+                capture_output=True, text=True,
+            )
+
+    def test_cli_success_exact_message(self) -> None:
+        result = self._run_cli("AA1\t0\t0\t120\t40\n")
+        self.assertEqual(result.returncode, 0, msg=result.stderr)
+        self.assertEqual(result.stdout.strip(), "OK: spot table satisfies the QC input columns.")
+
+    def test_cli_duplicate_barcode_fails(self) -> None:
+        result = self._run_cli("AA1\t0\t0\t10\t3\nAA1\t1\t0\t10\t3\n")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("duplicate barcode", result.stdout)
+
 
 
 if __name__ == "__main__":
