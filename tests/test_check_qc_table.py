@@ -90,5 +90,24 @@ class BooleanSpellingTests(unittest.TestCase):
                     self.assertEqual(check(path), [])
 
 
+class IntegerFormatTests(unittest.TestCase):
+    def test_decimal_and_scientific_spellings_are_not_integers(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = write(tmp, "AA1\t5.0\t40\ttrue\t\nAA2\t120\t1e3\ttrue\t\n")
+            problems = check(path)
+            self.assertTrue(any("total_counts is not an integer: '5.0'" in p for p in problems))
+            self.assertTrue(any("n_genes is not an integer: '1e3'" in p for p in problems))
+
+    def test_signed_integer_is_accepted(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = write(tmp, "AA1\t+120\t40\ttrue\t\n")
+            self.assertEqual(check(path), [])
+
+    def test_padded_barcode_duplicates_after_stripping(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = write(tmp, " AA1\t120\t40\ttrue\t\nAA1\t120\t40\ttrue\t\n")
+            self.assertTrue(any("duplicate barcode AA1" in p for p in check(path)))
+
+
 if __name__ == "__main__":
     unittest.main()
