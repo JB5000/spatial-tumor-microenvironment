@@ -67,5 +67,28 @@ class CheckQcTableCliTests(unittest.TestCase):
 
 
 
+class BooleanSpellingTests(unittest.TestCase):
+    def test_all_passed_spellings_are_accepted(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            for spelling in ("TRUE", "Yes", "t", "1", " true "):
+                with self.subTest(spelling=spelling):
+                    path = write(tmp, f"AA1\t120\t40\t{spelling}\t\n")
+                    self.assertEqual(check(path), [])
+
+    def test_all_failed_spellings_are_accepted_with_a_rule(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            for spelling in ("FALSE", "No", "f", "0"):
+                with self.subTest(spelling=spelling):
+                    path = write(tmp, f"AA1\t0\t0\t{spelling}\ttotal_counts below recorded threshold\n")
+                    self.assertEqual(check(path), [])
+
+    def test_passed_row_with_none_rule_spellings_is_accepted(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            for rule in ("none", "None", "NONE", " none "):
+                with self.subTest(rule=rule):
+                    path = write(tmp, f"AA1\t120\t40\ttrue\t{rule}\n")
+                    self.assertEqual(check(path), [])
+
+
 if __name__ == "__main__":
     unittest.main()
