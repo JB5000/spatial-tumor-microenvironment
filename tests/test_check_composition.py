@@ -69,5 +69,35 @@ class CheckCompositionCliTests(unittest.TestCase):
 
 
 
+class CompositionBoundaryTests(unittest.TestCase):
+    HEADER = "barcode\tcell_type\tproportion\tunassigned\tlow_confidence\n"
+
+    def _write(self, directory: str, body: str) -> Path:
+        path = Path(directory) / "composition.tsv"
+        path.write_text(self.HEADER + body, encoding="utf-8")
+        return path
+
+    def test_sum_within_tolerance_passes(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = self._write(tmp, "B1\tT1\t0.5\t0.4999995\tno\n")
+            self.assertEqual(check(path), [])
+
+    def test_sum_outside_tolerance_fails_with_total(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = self._write(tmp, "B1\tT1\t0.5\t0.499998\tno\n")
+            problems = check(path)
+            self.assertTrue(any("proportions + unassigned = 0.999998" in p for p in problems))
+
+    def test_proportion_bounds_are_inclusive(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = self._write(
+                tmp,
+                "B1\tT1\t1.0\t0\tno\n"
+                "B2\tT1\t0.0\t0.3\tno\n"
+                "B2\tT2\t0.7\t0.3\tno\n",
+            )
+            self.assertEqual(check(path), [])
+
+
 if __name__ == "__main__":
     unittest.main()
