@@ -51,5 +51,19 @@ class SummarizeDomainsCliTests(unittest.TestCase):
 
 
 
+class DomainLabelToleranceTests(unittest.TestCase):
+    def test_padded_domain_labels_count_together(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "domains.tsv"
+            path.write_text(
+                "barcode\tdomain\nB1\t domA \nB2\tdomA\nB3\tdomB\n",
+                encoding="utf-8",
+            )
+            self.assertEqual(
+                summarize(path),
+                {"by_domain": {"domA": 2, "domB": 1}, "total": 3},
+            )
+
+
 if __name__ == "__main__":
     unittest.main()
