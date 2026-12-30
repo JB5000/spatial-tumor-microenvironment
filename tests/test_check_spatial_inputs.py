@@ -61,5 +61,30 @@ class CheckSpatialInputsCliTests(unittest.TestCase):
 
 
 
+class SpatialInputEdgeTests(unittest.TestCase):
+    HEADER = "barcode\tx\ty\ttotal_counts\tn_genes\n"
+
+    def _write(self, directory: str, body: str) -> Path:
+        path = Path(directory) / "spots.tsv"
+        path.write_text(self.HEADER + body, encoding="utf-8")
+        return path
+
+    def test_nan_coordinate_passes_the_numeric_check(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = self._write(tmp, "AA1\tnan\t0\t10\t5\n")
+            self.assertEqual(check(path), [])
+
+    def test_coordinates_compare_as_strings(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = self._write(tmp, "AA1\t1.0\t2\t10\t5\nAA2\t1\t2\t10\t5\n")
+            self.assertEqual(check(path), [])
+
+    def test_padded_barcode_duplicates_after_stripping(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = self._write(tmp, " AA1 \t0\t0\t10\t5\nAA1\t0\t1\t10\t5\n")
+            problems = check(path)
+            self.assertTrue(any("duplicate barcode AA1" in p for p in problems))
+
+
 if __name__ == "__main__":
     unittest.main()
