@@ -99,5 +99,31 @@ class CompositionBoundaryTests(unittest.TestCase):
             self.assertEqual(check(path), [])
 
 
+class CompositionConsistencyTests(unittest.TestCase):
+    HEADER = "barcode\tcell_type\tproportion\tunassigned\tlow_confidence\n"
+
+    def _write(self, directory: str, body: str) -> Path:
+        path = Path(directory) / "composition.tsv"
+        path.write_text(self.HEADER + body, encoding="utf-8")
+        return path
+
+    def test_unassigned_spellings_differing_as_text_are_inconsistent(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = self._write(tmp, "B1\tT1\t0.4\t0.2\tno\nB1\tT2\t0.4\t0.20\tno\n")
+            problems = check(path)
+            self.assertTrue(any("inconsistent unassigned" in p for p in problems))
+
+    def test_y_and_n_flags_are_accepted(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = self._write(tmp, "B1\tT1\t0.7\t0.3\ty\nB2\tT1\t0.7\t0.3\tn\n")
+            self.assertEqual(check(path), [])
+
+    def test_t_flag_is_not_a_yes_no_flag_here(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = self._write(tmp, "B1\tT1\t0.7\t0.3\tt\n")
+            problems = check(path)
+            self.assertTrue(any("not a yes/no flag" in p for p in problems))
+
+
 if __name__ == "__main__":
     unittest.main()
