@@ -72,5 +72,43 @@ class CheckDomainsCliTests(unittest.TestCase):
 
 
 
+class DomainMismatchTests(unittest.TestCase):
+    HEADER = "barcode\tdomain\n"
+
+    def _write(self, directory: str, name: str, body: str) -> Path:
+        path = Path(directory) / name
+        path.write_text(self.HEADER + body, encoding="utf-8")
+        return path
+
+    def test_mismatch_lists_are_truncated_to_five(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            domains = self._write(tmp, "domains.tsv", "D1\tdomA\n")
+            composition = self._write(
+                tmp,
+                "composition.tsv",
+                "".join(f"C0{i}\tT1\n" for i in range(1, 8)),
+            )
+            problems = check(domains, composition)
+            self.assertTrue(
+                any("barcodes missing from domains table: ['C01', 'C02', 'C03', 'C04', 'C05']" in p for p in problems)
+            )
+            self.assertFalse(any("C06" in p for p in problems))
+            self.assertTrue(any("barcodes in domains but not in composition: ['D1']" in p for p in problems))
+
+    def test_mismatch_is_skipped_when_rows_are_invalid(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            domains = self._write(tmp, "domains.tsv", "D1\tdomA\nD1\tdomB\n")
+            composition = self._write(tmp, "composition.tsv", "X1\tT1\n")
+            problems = check(domains, composition)
+            self.assertTrue(any("duplicate barcode" in p for p in problems))
+            self.assertFalse(any("missing from domains" in p for p in problems))
+
+    def test_missing_composition_file_is_a_single_problem(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            domains = self._write(tmp, "domains.tsv", "D1\tdomA\n")
+            missing = Path(tmp) / "nao_existe.tsv"
+            self.assertEqual(check(domains, missing), [f"input file not found: {missing}"])
+
+
 if __name__ == "__main__":
     unittest.main()
