@@ -75,5 +75,26 @@ class SummarizeCompositionCliTests(unittest.TestCase):
 
 
 
+class CompositionAbsenceTests(unittest.TestCase):
+    HEADER = "barcode\tcell_type\tproportion\tunassigned\tlow_confidence\n"
+
+    def test_mean_is_over_barcodes_where_the_type_appears(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "composition.tsv"
+            path.write_text(
+                self.HEADER
+                + "B1\tT1\t0.6\t0.4\tno\n"
+                + "B2\tT1\t0.5\t0.4\tno\n"
+                + "B2\tT2\t0.1\t0.4\tno\n",
+                encoding="utf-8",
+            )
+            summary = summarize(path)
+            self.assertEqual(summary["spots"], 2)
+            self.assertEqual(summary["cell_types"]["T2"]["barcodes"], 1)
+            self.assertAlmostEqual(summary["cell_types"]["T2"]["mean_proportion"], 0.1)
+            self.assertEqual(summary["cell_types"]["T1"]["barcodes"], 2)
+            self.assertAlmostEqual(summary["cell_types"]["T1"]["mean_proportion"], 0.55)
+
+
 if __name__ == "__main__":
     unittest.main()
