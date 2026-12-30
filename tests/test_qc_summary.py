@@ -96,5 +96,36 @@ class QcSummaryCliTests(unittest.TestCase):
 
 
 
+class QcSummaryEdgeTests(unittest.TestCase):
+    def test_all_equal_values_collapse_the_distribution(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "spots.tsv"
+            path.write_text(
+                HEADER
+                + "AA1\t0\t0\t100\t7\n"
+                + "AA2\t0\t1\t100\t7\n"
+                + "AA3\t1\t0\t100\t7\n",
+                encoding="utf-8",
+            )
+            summary = summarize(path)
+            self.assertEqual(summary["total_counts"], {"n": 3, "min": 100, "median": 100, "max": 100})
+            self.assertEqual(summary["n_genes"], {"n": 3, "min": 7, "median": 7, "max": 7})
+
+    def test_cli_median_formatting_keeps_decimal(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "spots.tsv"
+            path.write_text(
+                HEADER + "AA1\t0\t0\t100\t10\nAA2\t0\t1\t300\t30\n",
+                encoding="utf-8",
+            )
+            result = subprocess.run(
+                [sys.executable, str(ROOT / "scripts" / "qc_summary.py"), str(path)],
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("total_counts: n=2 min=100 median=200.0 max=300", result.stdout)
+
+
 if __name__ == "__main__":
     unittest.main()
