@@ -144,5 +144,20 @@ class QcSummaryCliInvalidTests(unittest.TestCase):
             self.assertTrue(result.stdout.startswith("FAIL:"))
 
 
+class QcSummaryCliSingleRowTests(unittest.TestCase):
+    def test_cli_single_row_reports_n1(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "spots.tsv"
+            path.write_text(HEADER + "AA1\t0\t0\t100\t10\n", encoding="utf-8")
+            result = subprocess.run(
+                [sys.executable, str(ROOT / "scripts" / "qc_summary.py"), str(path)],
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(result.returncode, 0, result.stdout)
+            self.assertIn("n=1", result.stdout)
+            self.assertIn("min=100", result.stdout)
+
+
 if __name__ == "__main__":
     unittest.main()
